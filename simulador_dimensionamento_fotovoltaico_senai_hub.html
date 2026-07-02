@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Dimensionamento Fotovoltaico | SENAI HUB</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg: #06111f;
+      --bg2: #0a1c33;
+      --card: rgba(9, 30, 55, 0.88);
+      --card2: rgba(255, 255, 255, 0.06);
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #eef7ff;
+      --muted: #9db4cc;
+      --blue: #00aaff;
+      --orange: #ff7a00;
+      --green: #30d158;
+      --red: #ff453a;
+      --yellow: #ffd60a;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(0, 170, 255, 0.20), transparent 34%),
+        radial-gradient(circle at top right, rgba(255, 122, 0, 0.18), transparent 30%),
+        linear-gradient(135deg, var(--bg), #030814 72%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 28px 18px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(3, 8, 20, 0.55);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar {
+      max-width: 1220px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 3vw, 2.25rem);
+      letter-spacing: 0.5px;
+      line-height: 1.12;
+    }
+
+    .brand h1 span:nth-child(1) { color: var(--blue); }
+    .brand h1 span:nth-child(2) { color: var(--orange); }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 760px;
+    }
+
+    .badge {
+      border: 1px solid rgba(0, 170, 255, 0.35);
+      background: linear-gradient(135deg, rgba(0, 170, 255, 0.12), rgba(255, 122, 0, 0.12));
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: #fff;
+      box-shadow: 0 0 28px rgba(0, 170, 255, 0.18);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    main {
+      max-width: 1220px;
+      margin: 26px auto;
+      padding: 0 18px 90px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.18rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h2::before {
+      content: "";
+      width: 11px;
+      height: 26px;
+      border-radius: 99px;
+      background: linear-gradient(var(--blue), var(--orange));
+      box-shadow: 0 0 18px rgba(255, 122, 0, 0.5);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-bottom: 7px;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 12px;
+      outline: none;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(0, 170, 255, 0.12);
+    }
+
+    select option { color: #111; }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), #005eff);
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.18s;
+      box-shadow: 0 12px 30px rgba(0, 94, 255, 0.24);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+    }
+
+    button.secondary {
+      background: linear-gradient(135deg, var(--orange), #ff3300);
+      box-shadow: 0 12px 30px rgba(255, 122, 0, 0.22);
+    }
+
+    button.ghost {
+      background: rgba(255,255,255,0.08);
+      box-shadow: none;
+      border: 1px solid var(--line);
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.035));
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 15px;
+      min-height: 104px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric::after {
+      content: "";
+      position: absolute;
+      right: -35px;
+      bottom: -35px;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: rgba(0,170,255,0.12);
+    }
+
+    .metric small {
+      color: var(--muted);
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .metric strong {
+      font-size: clamp(1.28rem, 2vw, 1.8rem);
+      display: block;
+      color: #fff;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    .status {
+      margin-top: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      padding: 14px;
+      background: rgba(255,255,255,0.06);
+      line-height: 1.5;
+      color: #eaf6ff;
+    }
+
+    .formula-box {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .formula {
+      border-left: 4px solid var(--orange);
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 14px;
+      padding: 12px 12px 12px 14px;
+      color: #dceeff;
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+
+    .formula b { color: #fff; }
+    .formula code {
+      color: #fff;
+      background: rgba(0,170,255,0.16);
+      padding: 3px 6px;
+      border-radius: 8px;
+    }
+
+    .load-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      max-height: 260px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .load-item {
+      display: grid;
+      grid-template-columns: 1.2fr 0.75fr 0.75fr 0.35fr;
+      gap: 8px;
+      align-items: end;
+      padding: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.045);
+      border-radius: 16px;
+    }
+
+    .load-item button {
+      padding: 11px;
+      background: rgba(255, 69, 58, 0.18);
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      box-shadow: none;
+    }
+
+    .chart-wrap {
+      margin-top: 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+    }
+
+    .lesson {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .lesson-card {
+      background: var(--card2);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      line-height: 1.45;
+    }
+
+    .lesson-card b {
+      color: #fff;
+      display: block;
+      margin-bottom: 7px;
+    }
+
+    .lesson-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .alert {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 15px;
+      background: rgba(255, 214, 10, 0.1);
+      border: 1px solid rgba(255, 214, 10, 0.28);
+      color: #fff4b5;
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(3, 8, 20, 0.82);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding: 12px 18px;
+      color: var(--muted);
+      text-align: center;
+      z-index: 20;
+    }
+
+    @media (max-width: 920px) {
+      .grid, .lesson { grid-template-columns: 1fr; }
+      .results { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      header { position: static; }
+      .form-grid, .load-item { grid-template-columns: 1fr; }
+      main { padding-bottom: 120px; }
+      .badge { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <h1><span>SENAI HUB</span> | <span>Simulador Fotovoltaico Didático</span></h1>
+        <p>Ferramenta para dimensionamento inicial de sistemas fotovoltaicos conectados à rede, com foco em aprendizagem técnica, interpretação de consumo e tomada de decisão.</p>
+      </div>
+      <div class="badge">Curso Técnico em Energias Renováveis</div>
+    </div>
+  </header>
+
+  <main id="reportArea">
+    <section class="grid">
+      <div class="card">
+        <h2>1. Dados principais do projeto</h2>
+        <div class="form-grid">
+          <div>
+            <label>Consumo médio mensal da unidade (kWh/mês)</label>
+            <input id="consumo" type="number" min="1" value="600" />
+            <div class="hint">Use a média dos últimos 12 meses da fatura de energia.</div>
+          </div>
+          <div>
+            <label>Percentual que deseja compensar (%)</label>
+            <input id="compensacao" type="number" min="1" max="100" value="90" />
+            <div class="hint">Normalmente não se dimensiona 100% por causa do custo de disponibilidade.</div>
+          </div>
+          <div>
+            <label>Horas de Sol Pleno - HSP (h/dia)</label>
+            <input id="hsp" type="number" min="1" step="0.1" value="4.5" />
+            <div class="hint">Exemplo didático: 4,0 a 5,5 h/dia, conforme local e base solarimétrica.</div>
+          </div>
+          <div>
+            <label>Performance Ratio / fator de desempenho (%)</label>
+            <input id="pr" type="number" min="50" max="95" value="80" />
+            <div class="hint">Considera perdas por temperatura, cabos, sujeira, mismatch e inversor.</div>
+          </div>
+          <div>
+            <label>Potência do módulo fotovoltaico (Wp)</label>
+            <input id="modulo" type="number" min="100" value="550" />
+          </div>
+          <div>
+            <label>Área média por módulo (m²)</label>
+            <input id="areaModulo" type="number" min="0.5" step="0.1" value="2.6" />
+          </div>
+          <div>
+            <label>Relação CC/CA desejada</label>
+            <input id="ccca" type="number" min="0.8" step="0.05" value="1.20" />
+            <div class="hint">Valor didático comum: 1,10 a 1,30. Confirmar no datasheet do inversor.</div>
+          </div>
+          <div>
+            <label>Tarifa de energia estimada (R$/kWh)</label>
+            <input id="tarifa" type="number" min="0" step="0.01" value="0.95" />
+          </div>
+          <div>
+            <label>Custo médio instalado (R$/Wp)</label>
+            <input id="custoWp" type="number" min="0" step="0.01" value="3.80" />
+          </div>
+          <div>
+            <label>Tipo de ligação da unidade</label>
+            <select id="ligacao">
+              <option value="30">Monofásica - custo disponibilidade 30 kWh</option>
+              <option value="50">Bifásica - custo disponibilidade 50 kWh</option>
+              <option value="100" selected>Trifásica - custo disponibilidade 100 kWh</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button onclick="calcular()">Calcular dimensionamento</button>
+          <button class="secondary" onclick="gerarPDF()">Gerar PDF do relatório</button>
+          <button class="ghost" onclick="limparCargas()">Limpar cargas</button>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula"><b>Fórmula 1 — energia a compensar:</b> <code>Energia = Consumo × Percentual de compensação</code></div>
+          <div class="formula"><b>Fórmula 2 — potência do gerador FV:</b> <code>kWp = Energia mensal / (HSP × 30 × PR)</code></div>
+          <div class="formula"><b>Fórmula 3 — número de módulos:</b> <code>Módulos = Potência do sistema em Wp / Potência do módulo</code></div>
+          <div class="formula"><b>Fórmula 4 — potência do inversor:</b> <code>Inversor CA ≈ Potência CC / Relação CC/CA</code></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Levantamento didático de cargas</h2>
+        <div class="form-grid">
+          <div>
+            <label>Equipamento</label>
+            <input id="equipamento" placeholder="Ex.: Ar-condicionado" />
+          </div>
+          <div>
+            <label>Potência (W)</label>
+            <input id="potenciaCarga" type="number" placeholder="Ex.: 1200" />
+          </div>
+          <div>
+            <label>Quantidade</label>
+            <input id="qtdCarga" type="number" value="1" />
+          </div>
+          <div>
+            <label>Uso diário (h/dia)</label>
+            <input id="horasCarga" type="number" step="0.1" placeholder="Ex.: 8" />
+          </div>
+        </div>
+        <div class="buttons">
+          <button onclick="adicionarCarga()">Adicionar carga</button>
+          <button class="ghost" onclick="usarConsumoDasCargas()">Usar consumo calculado</button>
+        </div>
+        <div class="load-list" id="listaCargas"></div>
+        <div class="status" id="statusCargas">Consumo pelas cargas: 0 kWh/mês.</div>
+        <div class="alert">Esta etapa ajuda o aluno a comparar o consumo medido na fatura com o consumo estimado por levantamento de cargas.</div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <h2>3. Resultado do dimensionamento</h2>
+      <div class="results">
+        <div class="metric"><small>Energia a compensar</small><strong id="rEnergia">—</strong><span>Consumo mensal considerado no projeto.</span></div>
+        <div class="metric"><small>Potência recomendada do sistema</small><strong id="rKwp">—</strong><span>Potência CC aproximada do arranjo FV.</span></div>
+        <div class="metric"><small>Número de módulos</small><strong id="rModulos">—</strong><span>Arredondado para cima.</span></div>
+        <div class="metric"><small>Potência real instalada</small><strong id="rReal">—</strong><span>Com base na quantidade inteira de módulos.</span></div>
+        <div class="metric"><small>Inversor sugerido</small><strong id="rInversor">—</strong><span>Estimativa didática da potência CA.</span></div>
+        <div class="metric"><small>Área mínima aproximada</small><strong id="rArea">—</strong><span>Adicionar corredores e área técnica na prática.</span></div>
+        <div class="metric"><small>Geração mensal estimada</small><strong id="rGeracao">—</strong><span>Considerando HSP e fator de desempenho.</span></div>
+        <div class="metric"><small>Economia mensal estimada</small><strong id="rEconomia">—</strong><span>Valor aproximado, sem impostos, regras tarifárias e disponibilidade.</span></div>
+        <div class="metric"><small>Investimento estimado</small><strong id="rInvestimento">—</strong><span>Baseado no custo informado em R$/Wp.</span></div>
+        <div class="metric"><small>Payback simples</small><strong id="rPayback">—</strong><span>Estimativa simples para análise didática.</span></div>
+      </div>
+      <div class="status" id="analiseFinal">Preencha os dados e clique em calcular para gerar a análise.</div>
+      <div class="chart-wrap">
+        <canvas id="grafico" height="120"></canvas>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <h2>4. Roteiro de aula prática</h2>
+      <div class="lesson">
+        <div class="lesson-card"><b>Momento 1 — Leitura da fatura</b><p>Identificar consumo mensal, tipo de ligação, tarifa aproximada e padrão de consumo da unidade.</p></div>
+        <div class="lesson-card"><b>Momento 2 — Recurso solar</b><p>Inserir HSP do local e discutir por que inclinação, sombreamento e orientação alteram a geração.</p></div>
+        <div class="lesson-card"><b>Momento 3 — Perdas do sistema</b><p>Explicar o PR: temperatura, sujeira, cabos CC/CA, inversor, mismatch e degradação dos módulos.</p></div>
+        <div class="lesson-card"><b>Momento 4 — Módulos e inversor</b><p>Calcular quantidade de módulos, potência CC e potência CA aproximada do inversor.</p></div>
+        <div class="lesson-card"><b>Momento 5 — Análise técnica</b><p>Verificar área disponível, estrutura, proteção elétrica, aterramento, seccionamento e acesso para manutenção.</p></div>
+        <div class="lesson-card"><b>Momento 6 — Relatório</b><p>Gerar PDF e defender tecnicamente o dimensionamento com base em consumo, geração e normas aplicáveis.</p></div>
+      </div>
+      <div class="alert"><b>Observação técnica:</b> este simulador é para pré-dimensionamento educacional. Projeto executivo deve considerar memorial de cálculo, datasheets, sombreamento, string sizing, proteção CC/CA, aterramento, SPDA, normas técnicas e requisitos da concessionária.</div>
+    </section>
+  </main>
+
+  <footer>Desenvolvido por: Joelson Mendes | SENAI HUB - Energias Renováveis</footer>
+
+  <script>
+    let cargas = [];
+    let chart;
+
+    function money(v) {
+      return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function n(v, casas = 2) {
+      return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    }
+
+    function adicionarCarga() {
+      const equipamento = document.getElementById('equipamento').value.trim() || 'Carga sem nome';
+      const potencia = Number(document.getElementById('potenciaCarga').value);
+      const qtd = Number(document.getElementById('qtdCarga').value);
+      const horas = Number(document.getElementById('horasCarga').value);
+
+      if (!potencia || !qtd || !horas) {
+        alert('Informe potência, quantidade e horas de uso diário.');
+        return;
+      }
+
+      cargas.push({ equipamento, potencia, qtd, horas });
+      document.getElementById('equipamento').value = '';
+      document.getElementById('potenciaCarga').value = '';
+      document.getElementById('qtdCarga').value = 1;
+      document.getElementById('horasCarga').value = '';
+      renderCargas();
+    }
+
+    function removerCarga(i) {
+      cargas.splice(i, 1);
+      renderCargas();
+    }
+
+    function limparCargas() {
+      cargas = [];
+      renderCargas();
+    }
+
+    function consumoCargasMensal() {
+      return cargas.reduce((acc, c) => acc + ((c.potencia * c.qtd * c.horas * 30) / 1000), 0);
+    }
+
+    function usarConsumoDasCargas() {
+      const consumo = consumoCargasMensal();
+      if (consumo <= 0) {
+        alert('Adicione cargas primeiro.');
+        return;
+      }
+      document.getElementById('consumo').value = consumo.toFixed(1);
+      calcular();
+    }
+
+    function renderCargas() {
+      const lista = document.getElementById('listaCargas');
+      lista.innerHTML = '';
+      cargas.forEach((c, i) => {
+        const item = document.createElement('div');
+        item.className = 'load-item';
+        const kwh = (c.potencia * c.qtd * c.horas * 30) / 1000;
+        item.innerHTML = `
+          <div><label>Equipamento</label><input value="${c.equipamento}" disabled></div>
+          <div><label>Potência</label><input value="${c.potencia} W" disabled></div>
+          <div><label>Consumo</label><input value="${n(kwh, 1)} kWh/mês" disabled></div>
+          <button title="Remover" onclick="removerCarga(${i})">×</button>
+        `;
+        lista.appendChild(item);
+      });
+      document.getElementById('statusCargas').innerHTML = `Consumo pelas cargas: <b>${n(consumoCargasMensal(), 1)} kWh/mês</b>.`;
+    }
+
+    function calcular() {
+      const consumo = Number(document.getElementById('consumo').value);
+      const compensacao = Number(document.getElementById('compensacao').value) / 100;
+      const hsp = Number(document.getElementById('hsp').value);
+      const pr = Number(document.getElementById('pr').value) / 100;
+      const modulo = Number(document.getElementById('modulo').value);
+      const areaModulo = Number(document.getElementById('areaModulo').value);
+      const ccca = Number(document.getElementById('ccca').value);
+      const tarifa = Number(document.getElementById('tarifa').value);
+      const custoWp = Number(document.getElementById('custoWp').value);
+      const disponibilidade = Number(document.getElementById('ligacao').value);
+
+      if (!consumo || !hsp || !pr || !modulo || !areaModulo || !ccca) {
+        alert('Preencha os principais dados do projeto.');
+        return;
+      }
+
+      const consumoCompensavelMax = Math.max(consumo - disponibilidade, 0);
+      const energiaDesejada = consumo * compensacao;
+      const energiaCompensar = Math.min(energiaDesejada, consumoCompensavelMax || energiaDesejada);
+      const kwp = energiaCompensar / (hsp * 30 * pr);
+      const modulos = Math.ceil((kwp * 1000) / modulo);
+      const potenciaRealKwp = (modulos * modulo) / 1000;
+      const inversor = potenciaRealKwp / ccca;
+      const area = modulos * areaModulo;
+      const geracaoMensal = potenciaRealKwp * hsp * 30 * pr;
+      const economiaMensal = Math.min(geracaoMensal, consumoCompensavelMax) * tarifa;
+      const investimento = potenciaRealKwp * 1000 * custoWp;
+      const paybackMeses = economiaMensal > 0 ? investimento / economiaMensal : 0;
+
+      document.getElementById('rEnergia').innerText = `${n(energiaCompensar, 1)} kWh/mês`;
+      document.getElementById('rKwp').innerText = `${n(kwp, 2)} kWp`;
+      document.getElementById('rModulos').innerText = `${modulos} módulos`;
+      document.getElementById('rReal').innerText = `${n(potenciaRealKwp, 2)} kWp`;
+      document.getElementById('rInversor').innerText = `${n(inversor, 2)} kW`;
+      document.getElementById('rArea').innerText = `${n(area, 1)} m²`;
+      document.getElementById('rGeracao').innerText = `${n(geracaoMensal, 1)} kWh/mês`;
+      document.getElementById('rEconomia').innerText = money(economiaMensal);
+      document.getElementById('rInvestimento').innerText = money(investimento);
+      document.getElementById('rPayback').innerText = `${n(paybackMeses / 12, 1)} anos`;
+
+      let texto = `<b>Análise didática:</b> Para um consumo médio de ${n(consumo, 1)} kWh/mês, o sistema sugerido possui aproximadamente ${n(potenciaRealKwp, 2)} kWp, com ${modulos} módulos de ${modulo} Wp. `;
+      texto += `A geração estimada é de ${n(geracaoMensal, 1)} kWh/mês. `;
+      texto += `A unidade possui custo de disponibilidade de ${disponibilidade} kWh/mês, portanto a compensação prática deve respeitar as regras da distribuidora e da geração distribuída. `;
+      texto += `Antes da execução, é obrigatório validar orientação, inclinação, sombreamento, estrutura do telhado, string box, DPS, seccionamento, cabos fotovoltaicos, aterramento, equipotencialização e compatibilidade do inversor.`;
+      document.getElementById('analiseFinal').innerHTML = texto;
+
+      atualizarGrafico(consumo, energiaCompensar, geracaoMensal, disponibilidade);
+    }
+
+    function atualizarGrafico(consumo, energiaCompensar, geracao, disponibilidade) {
+      const ctx = document.getElementById('grafico').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Consumo mensal', 'Energia a compensar', 'Geração estimada', 'Disponibilidade'],
+          datasets: [{
+            label: 'kWh/mês',
+            data: [consumo, energiaCompensar, geracao, disponibilidade],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#eef7ff' } },
+            tooltip: { callbacks: { label: ctx => `${ctx.raw.toFixed(1)} kWh/mês` } }
+          },
+          scales: {
+            x: { ticks: { color: '#cfe8ff' }, grid: { color: 'rgba(255,255,255,0.08)' } },
+            y: { ticks: { color: '#cfe8ff' }, grid: { color: 'rgba(255,255,255,0.08)' } }
+          }
+        }
+      });
+    }
+
+    function gerarPDF() {
+      calcular();
+      const element = document.getElementById('reportArea');
+      const opt = {
+        margin: 0.35,
+        filename: 'relatorio_dimensionamento_fotovoltaico_senai_hub.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    renderCargas();
+    calcular();
+  </script>
+</body>
+</html>
