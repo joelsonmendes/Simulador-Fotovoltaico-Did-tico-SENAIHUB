@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Geração, Transmissão e Distribuição</title>
+  <style>
+    :root {
+      --bg-1: #07111f;
+      --bg-2: #0d1b31;
+      --panel: rgba(10, 18, 36, 0.82);
+      --panel-border: rgba(89, 171, 255, 0.28);
+      --cyan: #00eaff;
+      --blue: #2f80ff;
+      --indigo: #6a5cff;
+      --orange: #ff7a00;
+      --yellow: #ffd84d;
+      --green: #20e07a;
+      --red: #ff476f;
+      --white: #eff7ff;
+      --muted: #9fb7d1;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--white);
+      background:
+        radial-gradient(circle at top left, rgba(0, 234, 255, 0.1), transparent 26%),
+        radial-gradient(circle at top right, rgba(255, 122, 0, 0.12), transparent 25%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .title-card {
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title-card::before {
+      content: "";
+      position: absolute;
+      inset: -40% auto auto -10%;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(0, 234, 255, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 3vw, 3rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 760px;
+      line-height: 1.55;
+    }
+
+    .status-card {
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .mini {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .mini .label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+    }
+
+    .mini .value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    .controls {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 16px;
+      height: fit-content;
+    }
+
+    .group {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .group h3 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--yellow);
+    }
+
+    .control-row {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      font-size: 0.94rem;
+      color: var(--white);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    label span {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(0, 234, 255, 0.2), rgba(255, 122, 0, 0.5));
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 4px rgba(255, 216, 77, 0.18);
+      cursor: pointer;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--white);
+      border-radius: 16px;
+      padding: 12px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: 0.25s ease;
+    }
+
+    .toggle:hover,
+    .action-btn:hover {
+      transform: translateY(-1px) scale(1.01);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .toggle.active {
+      background: linear-gradient(135deg, rgba(47, 128, 255, 0.35), rgba(0, 234, 255, 0.24));
+      border-color: rgba(0, 234, 255, 0.4);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 20px rgba(0, 234, 255, 0.12);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 12px;
+      font-weight: 800;
+      color: #05111f;
+      cursor: pointer;
+      transition: 0.25s ease;
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+    }
+
+    .secondary {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+    }
+
+    .sim-card {
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 10px 8px 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .dot.cyan { background: var(--cyan); }
+    .dot.orange { background: var(--orange); }
+    .dot.green { background: var(--green); }
+    .dot.red { background: var(--red); }
+
+    .sim-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 760px;
+      border-radius: 26px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 12%, rgba(0, 234, 255, 0.1), transparent 25%),
+        radial-gradient(circle at 88% 10%, rgba(255, 122, 0, 0.11), transparent 20%),
+        linear-gradient(180deg, #081120 0%, #132743 48%, #102135 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .sky {
+      position: absolute;
+      inset: 0 0 48% 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(18, 37, 70, 0.95), rgba(8, 17, 32, 0.55));
+    }
+
+    .sun {
+      position: absolute;
+      top: 52px;
+      left: 72px;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff6ad 0%, #ffd84d 45%, #ff8d1e 100%);
+      box-shadow: 0 0 50px rgba(255, 216, 77, 0.55);
+      animation: pulseSun 3s infinite ease-in-out;
+    }
+
+    .cloud {
+      position: absolute;
+      top: 70px;
+      left: -180px;
+      width: 160px;
+      height: 48px;
+      background: rgba(238, 247, 255, 0.12);
+      border-radius: 50px;
+      filter: blur(1px);
+      animation: floatCloud 18s linear infinite;
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      background: rgba(238, 247, 255, 0.12);
+      border-radius: 50%;
+    }
+
+    .cloud::before {
+      width: 56px;
+      height: 56px;
+      left: 18px;
+      top: -24px;
+    }
+
+    .cloud::after {
+      width: 70px;
+      height: 70px;
+      right: 18px;
+      top: -30px;
+    }
+
+    .cloud.c2 {
+      top: 120px;
+      animation-duration: 25s;
+      animation-delay: -8s;
+      transform: scale(0.85);
+    }
+
+    .terrain {
+      position: absolute;
+      inset: 34% 0 0 0;
+    }
+
+    .hill {
+      position: absolute;
+      bottom: 210px;
+      border-radius: 50%;
+      filter: blur(0.5px);
+    }
+
+    .hill.h1 {
+      left: -5%;
+      width: 40%;
+      height: 220px;
+      background: linear-gradient(180deg, #163c5e, #0e2743);
+    }
+
+    .hill.h2 {
+      left: 20%;
+      width: 35%;
+      height: 180px;
+      background: linear-gradient(180deg, #17496b, #12314f);
+    }
+
+    .hill.h3 {
+      right: 4%;
+      width: 30%;
+      height: 150px;
+      background: linear-gradient(180deg, #144362, #102844);
+    }
+
+    .ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 245px;
+      background: linear-gradient(180deg, #0b2e24, #071d18);
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .node {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .panel-label {
+      position: absolute;
+      top: -44px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(4, 10, 22, 0.78);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: var(--white);
+      white-space: nowrap;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .small-tag {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 4px;
+    }
+
+    .plant {
+      left: 64px;
+      bottom: 185px;
+      width: 170px;
+      height: 170px;
+    }
+
+    .plant .body {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 92px;
+      border-radius: 20px 20px 12px 12px;
+      background: linear-gradient(180deg, #5c6c85, #243044);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .plant .chimney {
+      position: absolute;
+      bottom: 58px;
+      width: 24px;
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(180deg, #a4b0c5, #485264);
+    }
+
+    .plant .chimney.c1 { left: 38px; height: 86px; }
+    .plant .chimney.c2 { left: 78px; height: 114px; }
+    .plant .chimney.c3 { left: 118px; height: 96px; }
+
+    .smoke {
+      position: absolute;
+      bottom: 100%;
+      left: -8px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(225, 234, 245, 0.14);
+      animation: smoke 3.2s infinite ease-out;
+      opacity: 0;
+    }
+
+    .smoke.s2 { animation-delay: 1s; }
+    .smoke.s3 { animation-delay: 2s; }
+
+    .renewables {
+      position: absolute;
+      left: 244px;
+      bottom: 172px;
+      width: 160px;
+      height: 175px;
+    }
+
+    .solar-base {
+      position: absolute;
+      left: 8px;
+      bottom: 14px;
+      width: 90px;
+      height: 54px;
+      background: linear-gradient(180deg, #2a7cff, #042f62);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius: 8px;
+      transform: skew(-12deg);
+      box-shadow: 0 0 18px rgba(0, 234, 255, 0.2);
+      overflow: hidden;
+    }
+
+    .solar-base::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0 2px, transparent 2px 18px),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.12) 0 2px, transparent 2px 18px);
+    }
+
+    .solar-stand {
+      position: absolute;
+      left: 42px;
+      bottom: 0;
+      width: 6px;
+      height: 18px;
+      background: #5d728e;
+    }
+
+    .turbine {
+      position: absolute;
+      right: 8px;
+      bottom: 0;
+      width: 70px;
+      height: 160px;
+    }
+
+    .mast {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 8px;
+      height: 105px;
+      background: linear-gradient(180deg, #dfe7ef, #7e8ca2);
+      border-radius: 999px;
+    }
+
+    .hub {
+      position: absolute;
+      left: 50%;
+      bottom: 100px;
+      width: 16px;
+      height: 16px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: #f7fbff;
+      box-shadow: 0 0 16px rgba(255,255,255,0.3);
+    }
+
+    .blade {
+      position: absolute;
+      left: 50%;
+      bottom: 107px;
+      width: 5px;
+      height: 46px;
+      background: linear-gradient(180deg, #f8fbff, #aeb7c3);
+      transform-origin: bottom center;
+      border-radius: 999px;
+    }
+
+    .blade.b1 { transform: translateX(-50%) rotate(0deg); }
+    .blade.b2 { transform: translateX(-50%) rotate(120deg); }
+    .blade.b3 { transform: translateX(-50%) rotate(240deg); }
+
+    .rotor {
+      animation: spin 2.8s linear infinite;
+      transform-origin: center center;
+    }
+
+    .substation {
+      left: 470px;
+      bottom: 165px;
+      width: 150px;
+      height: 126px;
+    }
+
+    .sub-fence {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 74px;
+      border: 2px solid rgba(255,255,255,0.16);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(68, 91, 124, 0.5), rgba(28, 38, 58, 0.68));
+    }
+
+    .transformer {
+      position: absolute;
+      left: 26px;
+      bottom: 20px;
+      width: 42px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #c7d0de, #63728a);
+      box-shadow: 0 0 18px rgba(255,255,255,0.08);
+    }
+
+    .coil {
+      position: absolute;
+      top: 7px;
+      width: 12px;
+      height: 18px;
+      border: 2px solid #26364f;
+      border-radius: 50%;
+    }
+
+    .coil.c1 { left: 7px; }
+    .coil.c2 { right: 7px; }
+
+    .switchyard {
+      position: absolute;
+      right: 16px;
+      bottom: 18px;
+      width: 54px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #8ba0bd, #4b5a70);
+    }
+
+    .tower {
+      position: absolute;
+      bottom: 165px;
+      width: 58px;
+      height: 210px;
+      z-index: 2;
+    }
+
+    .tower svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 0 6px rgba(255,255,255,0.08));
+    }
+
+    .tower.t1 { left: 660px; }
+    .tower.t2 { left: 842px; }
+    .tower.t3 { left: 1024px; }
+
+    .city {
+      right: 70px;
+      bottom: 135px;
+      width: 250px;
+      height: 196px;
+    }
+
+    .building {
+      position: absolute;
+      bottom: 0;
+      width: 58px;
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(180deg, #5a6d92, #26334e);
+      border: 1px solid rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    .building::before {
+      content: "";
+      position: absolute;
+      inset: 12px 10px;
+      background:
+        radial-gradient(circle at 6px 6px, rgba(255,216,77,0.9) 0 4px, transparent 5px) 0 0/18px 20px;
+      opacity: 0.85;
+    }
+
+    .building.b1 { left: 0; height: 92px; }
+    .building.b2 { left: 52px; height: 132px; }
+    .building.b3 { left: 106px; height: 118px; }
+    .building.b4 { left: 160px; height: 160px; }
+
+    .house {
+      position: absolute;
+      right: 10px;
+      bottom: 0;
+      width: 76px;
+      height: 68px;
+      background: linear-gradient(180deg, #58759a, #2a3b54);
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .house::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: -24px;
+      border-left: 44px solid transparent;
+      border-right: 44px solid transparent;
+      border-bottom: 28px solid #ff7a00;
+    }
+
+    .window {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: rgba(255,216,77,0.94);
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(255,216,77,0.35);
+    }
+
+    .house .window.w1 { left: 14px; top: 18px; }
+    .house .window.w2 { left: 48px; top: 18px; }
+    .house .window.w3 { left: 14px; top: 40px; }
+    .house .window.w4 { left: 48px; top: 40px; }
+
+    .power-line,
+    .flow-line {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    svg path.cable {
+      stroke: rgba(190, 210, 235, 0.6);
+      stroke-width: 4;
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    svg path.energy {
+      stroke: url(#energyGradient);
+      stroke-width: 6;
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 16 18;
+      animation: dash 0.9s linear infinite;
+      filter: drop-shadow(0 0 8px rgba(0, 234, 255, 0.7));
+      opacity: 0.95;
+    }
+
+    .info-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .info-box {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .info-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      color: var(--cyan);
+    }
+
+    .info-box p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .bar-wrap {
+      margin-top: 8px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      width: 50%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--green), var(--yellow), var(--orange));
+      transition: width 0.35s ease;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .badge.ok { color: var(--green); }
+    .badge.warn { color: var(--yellow); }
+    .badge.crit { color: var(--red); }
+
+    .fault-overlay,
+    .storm-overlay,
+    .night-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: 0.35s ease;
+      z-index: 1;
+    }
+
+    .storm-overlay {
+      background: linear-gradient(180deg, rgba(40, 52, 75, 0.45), rgba(6, 9, 18, 0.25));
+    }
+
+    .storm-overlay.active {
+      opacity: 1;
+    }
+
+    .night-overlay.active {
+      opacity: 1;
+      background: linear-gradient(180deg, rgba(7, 12, 22, 0.35), rgba(2, 5, 10, 0.5));
+    }
+
+    .fault-overlay.active {
+      opacity: 1;
+      background: radial-gradient(circle at 76% 38%, rgba(255,71,111,0.15), transparent 12%);
+    }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.1);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flash.active {
+      animation: flashStorm 3.4s infinite;
+    }
+
+    .bolt {
+      position: absolute;
+      top: 70px;
+      right: 250px;
+      width: 50px;
+      height: 110px;
+      opacity: 0;
+      clip-path: polygon(44% 0, 100% 0, 60% 42%, 84% 42%, 18% 100%, 42% 56%, 16% 56%);
+      background: linear-gradient(180deg, #fffef4, #ffe056, #ff8d00);
+      filter: drop-shadow(0 0 16px rgba(255, 224, 86, 0.9));
+      pointer-events: none;
+    }
+
+    .storm-overlay.active .bolt {
+      animation: boltShow 3.4s infinite;
+    }
+
+    .rain {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(120deg, transparent 0 18px, rgba(166, 215, 255, 0.18) 18px 20px, transparent 20px 40px);
+      opacity: 0.35;
+      animation: rainMove 0.65s linear infinite;
+    }
+
+    .section-note {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .meter-row {
+      display: grid;
+      gap: 10px;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .fault-point {
+      position: absolute;
+      left: 915px;
+      top: 235px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff, var(--red));
+      box-shadow: 0 0 18px rgba(255, 71, 111, 0.65);
+      opacity: 0;
+      z-index: 3;
+    }
+
+    .fault-point.active {
+      opacity: 1;
+      animation: pulseFault 1s infinite;
+    }
+
+    @keyframes dash {
+      to { stroke-dashoffset: -34; }
+    }
+
+    @keyframes pulseSun {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 50px rgba(255,216,77,0.55); }
+      50% { transform: scale(1.04); box-shadow: 0 0 70px rgba(255,216,77,0.75); }
+    }
+
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 320px)); }
+    }
+
+    @keyframes smoke {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+      20% { opacity: 0.45; }
+      100% { transform: translate(-14px, -68px) scale(1.5); opacity: 0; }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes flashStorm {
+      0%, 10%, 14%, 100% { opacity: 0; }
+      11%, 13% { opacity: 0.22; }
+    }
+
+    @keyframes boltShow {
+      0%, 10%, 12%, 100% { opacity: 0; }
+      10.5%, 11.5% { opacity: 1; }
+    }
+
+    @keyframes rainMove {
+      from { background-position: 0 0; }
+      to { background-position: 0 28px; }
+    }
+
+    @keyframes pulseFault {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.3); opacity: 0.6; }
+    }
+
+    @media (max-width: 1180px) {
+      .hero,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .info-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .shell {
+        padding: 12px;
+      }
+
+      .status-grid,
+      .toggle-grid,
+      .actions,
+      .info-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .sim-wrap {
+        min-height: 640px;
+      }
+
+      .panel-label {
+        white-space: normal;
+        width: 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="title-card card">
+        <h1>Simulador Interativo de Geração, Transmissão e Distribuição</h1>
+        <p class="subtitle">
+          Explore o caminho da energia elétrica desde a usina até o consumidor final. Ajuste geração, demanda, perdas, clima e falhas para visualizar, em tempo real, o comportamento do sistema elétrico com animações e indicadores técnicos.
+        </p>
+      </div>
+      <div class="status-card card">
+        <div class="badge ok" id="systemBadge">● Sistema operando com estabilidade</div>
+        <div class="status-grid">
+          <div class="mini">
+            <div class="label">Potência gerada</div>
+            <div class="value" id="generatedValue">620 MW</div>
+          </div>
+          <div class="mini">
+            <div class="label">Carga atendida</div>
+            <div class="value" id="deliveredValue">560 MW</div>
+          </div>
+          <div class="mini">
+            <div class="label">Perdas totais</div>
+            <div class="value" id="lossValue">9.7%</div>
+          </div>
+          <div class="mini">
+            <div class="label">Tensão na carga</div>
+            <div class="value" id="voltageValue">13.4 kV</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="controls card">
+        <div class="group">
+          <h3>Controles principais</h3>
+          <div class="control-row">
+            <label for="generationRange">Nível de geração <span id="generationLabel">62%</span></label>
+            <input id="generationRange" type="range" min="20" max="100" value="62" />
+          </div>
+          <div class="control-row">
+            <label for="demandRange">Demanda da cidade <span id="demandLabel">56%</span></label>
+            <input id="demandRange" type="range" min="20" max="100" value="56" />
+          </div>
+          <div class="control-row">
+            <label for="lossRange">Perdas na rede <span id="lossLabel">10%</span></label>
+            <input id="lossRange" type="range" min="2" max="25" value="10" />
+          </div>
+          <div class="control-row">
+            <label for="renewableRange">Participação renovável <span id="renewableLabel">42%</span></label>
+            <input id="renewableRange" type="range" min="0" max="100" value="42" />
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Eventos do sistema</h3>
+          <div class="toggle-grid">
+            <button class="toggle" id="stormBtn">Tempestade</button>
+            <button class="toggle" id="faultBtn">Falha na linha</button>
+            <button class="toggle active" id="dayNightBtn">Modo diurno</button>
+            <button class="toggle active" id="autoBtn">Fluxo automático</button>
+          </div>
+          <p class="section-note">
+            Ative eventos para observar redução de confiabilidade, aumento de perdas e impacto no fornecimento.
+          </p>
+        </div>
+
+        <div class="group">
+          <h3>Comandos rápidos</h3>
+          <div class="actions">
+            <button class="action-btn primary" id="peakBtn">Simular pico</button>
+            <button class="action-btn secondary" id="resetBtn">Resetar</button>
+          </div>
+        </div>
+
+        <div class="group meter-row">
+          <h3>Indicadores operacionais</h3>
+          <div>
+            <label>Capacidade de geração</label>
+            <div class="bar-wrap"><div class="bar" id="barGeneration"></div></div>
+          </div>
+          <div>
+            <label>Utilização da transmissão</label>
+            <div class="bar-wrap"><div class="bar" id="barTransmission"></div></div>
+          </div>
+          <div>
+            <label>Qualidade do fornecimento</label>
+            <div class="bar-wrap"><div class="bar" id="barQuality"></div></div>
+          </div>
+        </div>
+
+        <div class="footer-note" id="technicalNote">
+          Situação inicial: a geração atende a demanda com margem operacional adequada. A subestação eleva e reduz níveis de tensão para permitir transporte eficiente e atendimento às cargas urbanas.
+        </div>
+      </aside>
+
+      <main>
+        <div class="sim-card card">
+          <div class="sim-wrap" id="simScene">
+            <div class="sky">
+              <div class="sun" id="sun"></div>
+              <div class="cloud"></div>
+              <div class="cloud c2"></div>
+            </div>
+            <div class="terrain">
+              <div class="hill h1"></div>
+              <div class="hill h2"></div>
+              <div class="hill h3"></div>
+            </div>
+            <div class="ground"></div>
+
+            <div class="storm-overlay" id="stormOverlay">
+              <div class="rain"></div>
+              <div class="bolt"></div>
+            </div>
+            <div class="night-overlay" id="nightOverlay"></div>
+            <div class="fault-overlay" id="faultOverlay"></div>
+            <div class="flash" id="flashOverlay"></div>
+
+            <div class="node plant">
+              <div class="panel-label">Geração principal<span class="small-tag" id="genType">Usina + apoio renovável</span></div>
+              <div class="chimney c1"><div class="smoke"></div></div>
+              <div class="chimney c2"><div class="smoke s2"></div></div>
+              <div class="chimney c3"><div class="smoke s3"></div></div>
+              <div class="body"></div>
+            </div>
+
+            <div class="node renewables">
+              <div class="panel-label">Fontes renováveis<span class="small-tag" id="renewableTag">Solar e eólica</span></div>
+              <div class="solar-base"></div>
+              <div class="solar-stand"></div>
+              <div class="turbine">
+                <div class="mast"></div>
+                <div class="rotor" id="rotor">
+                  <div class="hub"></div>
+                  <div class="blade b1"></div>
+                  <div class="blade b2"></div>
+                  <div class="blade b3"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="node substation">
+              <div class="panel-label">Subestação<span class="small-tag">Elevação e rebaixamento</span></div>
+              <div class="sub-fence"></div>
+              <div class="transformer">
+                <div class="coil c1"></div>
+                <div class="coil c2"></div>
+              </div>
+              <div class="switchyard"></div>
+            </div>
+
+            <div class="tower t1">
+              <svg viewBox="0 0 60 220" aria-hidden="true">
+                <path d="M30 15 L50 205 M30 15 L10 205 M18 80 L42 80 M14 118 L46 118 M10 156 L50 156 M20 205 L40 205" stroke="#c9d4e4" stroke-width="3" fill="none" />
+                <path d="M30 15 L30 205" stroke="#c9d4e4" stroke-width="3" />
+                <path d="M5 80 L55 80 M1 118 L59 118 M-4 156 L64 156" stroke="#b0c0d6" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="tower t2">
+              <svg viewBox="0 0 60 220" aria-hidden="true">
+                <path d="M30 15 L50 205 M30 15 L10 205 M18 80 L42 80 M14 118 L46 118 M10 156 L50 156 M20 205 L40 205" stroke="#c9d4e4" stroke-width="3" fill="none" />
+                <path d="M30 15 L30 205" stroke="#c9d4e4" stroke-width="3" />
+                <path d="M5 80 L55 80 M1 118 L59 118 M-4 156 L64 156" stroke="#b0c0d6" stroke-width="2" />
+              </svg>
+            </div>
+            <div class="tower t3">
+              <svg viewBox="0 0 60 220" aria-hidden="true">
+                <path d="M30 15 L50 205 M30 15 L10 205 M18 80 L42 80 M14 118 L46 118 M10 156 L50 156 M20 205 L40 205" stroke="#c9d4e4" stroke-width="3" fill="none" />
+                <path d="M30 15 L30 205" stroke="#c9d4e4" stroke-width="3" />
+                <path d="M5 80 L55 80 M1 118 L59 118 M-4 156 L64 156" stroke="#b0c0d6" stroke-width="2" />
+              </svg>
+            </div>
+
+            <div class="node city">
+              <div class="panel-label">Centro de carga<span class="small-tag">Cidade e consumidores</span></div>
+              <div class="building b1"></div>
+              <div class="building b2"></div>
+              <div class="building b3"></div>
+              <div class="building b4"></div>
+              <div class="house">
+                <div class="window w1"></div>
+                <div class="window w2"></div>
+                <div class="window w3"></div>
+                <div class="window w4"></div>
+              </div>
+            </div>
+
+            <div class="fault-point" id="faultPoint"></div>
+
+            <svg class="power-line" viewBox="0 0 1400 760" preserveAspectRatio="none" aria-hidden="true">
+              <path class="cable" d="M210 320 C320 295, 380 295, 500 308" />
+              <path class="cable" d="M560 290 C650 260, 740 255, 850 270 C930 280, 1020 282, 1090 286" />
+              <path class="cable" d="M1090 286 C1170 292, 1210 296, 1265 315" />
+            </svg>
+
+            <svg class="flow-line" viewBox="0 0 1400 760" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="energyGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#00eaff" />
+                  <stop offset="50%" stop-color="#20e07a" />
+                  <stop offset="100%" stop-color="#ffd84d" />
+                </linearGradient>
+              </defs>
+              <path class="energy" id="energyPath1" d="M210 320 C320 295, 380 295, 500 308" />
+              <path class="energy" id="energyPath2" d="M560 290 C650 260, 740 255, 850 270 C930 280, 1020 282, 1090 286" />
+              <path class="energy" id="energyPath3" d="M1090 286 C1170 292, 1210 296, 1265 315" />
+            </svg>
+          </div>
+
+          <div class="legend">
+            <span><i class="dot cyan"></i>Fluxo de energia</span>
+            <span><i class="dot orange"></i>Conversão e transformação</span>
+            <span><i class="dot green"></i>Condição estável</span>
+            <span><i class="dot red"></i>Falha ou sobrecarga</span>
+          </div>
+
+          <div class="info-strip">
+            <div class="info-box">
+              <h4>Geração</h4>
+              <p id="generationInfo">A usina fornece a potência primária do sistema e as fontes renováveis complementam a matriz energética.</p>
+            </div>
+            <div class="info-box">
+              <h4>Transmissão</h4>
+              <p id="transmissionInfo">A energia é transportada em alta tensão para reduzir corrente e perdas ao longo da rede.</p>
+            </div>
+            <div class="info-box">
+              <h4>Distribuição</h4>
+              <p id="distributionInfo">A subestação rebaixa a tensão para atender cargas urbanas, comerciais e residenciais.</p>
+            </div>
+            <div class="info-box">
+              <h4>Diagnóstico</h4>
+              <p id="diagnosticInfo">Sistema equilibrado, com fornecimento adequado e perdas dentro de faixa moderada.</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      generation: 62,
+      demand: 56,
+      losses: 10,
+      renewable: 42,
+      storm: false,
+      fault: false,
+      dayMode: true,
+      auto: true,
+    };
+
+    const els = {
+      generationRange: document.getElementById('generationRange'),
+      demandRange: document.getElementById('demandRange'),
+      lossRange: document.getElementById('lossRange'),
+      renewableRange: document.getElementById('renewableRange'),
+      generationLabel: document.getElementById('generationLabel'),
+      demandLabel: document.getElementById('demandLabel'),
+      lossLabel: document.getElementById('lossLabel'),
+      renewableLabel: document.getElementById('renewableLabel'),
+      generatedValue: document.getElementById('generatedValue'),
+      deliveredValue: document.getElementById('deliveredValue'),
+      lossValue: document.getElementById('lossValue'),
+      voltageValue: document.getElementById('voltageValue'),
+      systemBadge: document.getElementById('systemBadge'),
+      stormBtn: document.getElementById('stormBtn'),
+      faultBtn: document.getElementById('faultBtn'),
+      dayNightBtn: document.getElementById('dayNightBtn'),
+      autoBtn: document.getElementById('autoBtn'),
+      peakBtn: document.getElementById('peakBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      barGeneration: document.getElementById('barGeneration'),
+      barTransmission: document.getElementById('barTransmission'),
+      barQuality: document.getElementById('barQuality'),
+      technicalNote: document.getElementById('technicalNote'),
+      generationInfo: document.getElementById('generationInfo'),
+      transmissionInfo: document.getElementById('transmissionInfo'),
+      distributionInfo: document.getElementById('distributionInfo'),
+      diagnosticInfo: document.getElementById('diagnosticInfo'),
+      stormOverlay: document.getElementById('stormOverlay'),
+      nightOverlay: document.getElementById('nightOverlay'),
+      faultOverlay: document.getElementById('faultOverlay'),
+      flashOverlay: document.getElementById('flashOverlay'),
+      energyPath1: document.getElementById('energyPath1'),
+      energyPath2: document.getElementById('energyPath2'),
+      energyPath3: document.getElementById('energyPath3'),
+      faultPoint: document.getElementById('faultPoint'),
+      rotor: document.getElementById('rotor'),
+      renewableTag: document.getElementById('renewableTag'),
+      genType: document.getElementById('genType'),
+      sun: document.getElementById('sun'),
+    };
+
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function setToggleVisual(button, isActive) {
+      button.classList.toggle('active', isActive);
+    }
+
+    function calculateSystem() {
+      const generationMW = Math.round(state.generation * 10);
+      const demandMW = Math.round(state.demand * 10);
+      let effectiveLoss = state.losses;
+      if (state.storm) effectiveLoss += 4;
+      if (state.fault) effectiveLoss += 12;
+      effectiveLoss = clamp(effectiveLoss, 2, 35);
+
+      const transmittedMW = Math.round(generationMW * (1 - effectiveLoss / 100));
+      const deliveredMW = Math.max(0, Math.min(transmittedMW, demandMW));
+      const margin = transmittedMW - demandMW;
+      const loading = clamp((demandMW / Math.max(transmittedMW, 1)) * 100, 0, 160);
+      const voltage = clamp(13.8 - (effectiveLoss * 0.04) - (loading > 100 ? (loading - 100) * 0.015 : 0), 11.1, 13.8);
+      const renewableMW = Math.round(generationMW * (state.renewable / 100));
+      const conventionalMW = generationMW - renewableMW;
+      const quality = clamp(100 - effectiveLoss * 2.2 - (loading > 100 ? (loading - 100) * 1.5 : 0) - (state.fault ? 18 : 0), 5, 100);
+
+      return {
+        generationMW,
+        demandMW,
+        effectiveLoss,
+        transmittedMW,
+        deliveredMW,
+        margin,
+        loading,
+        voltage,
+        renewableMW,
+        conventionalMW,
+        quality,
+      };
+    }
+
+    function applyFlowVisual(system) {
+      const opacity1 = system.generationMW > 0 ? 1 : 0.15;
+      const opacity2 = system.transmittedMW > 0 ? 1 : 0.15;
+      const opacity3 = system.deliveredMW > 0 ? 1 : 0.15;
+
+      els.energyPath1.style.opacity = opacity1;
+      els.energyPath2.style.opacity = opacity2;
+      els.energyPath3.style.opacity = opacity3;
+
+      const speedFactor = clamp(system.deliveredMW / 400, 0.3, 2.2);
+      const duration = (1.2 / speedFactor).toFixed(2) + 's';
+      els.energyPath1.style.animationDuration = duration;
+      els.energyPath2.style.animationDuration = duration;
+      els.energyPath3.style.animationDuration = duration;
+
+      if (!state.auto) {
+        els.energyPath1.style.animationPlayState = 'paused';
+        els.energyPath2.style.animationPlayState = 'paused';
+        els.energyPath3.style.animationPlayState = 'paused';
+      } else {
+        els.energyPath1.style.animationPlayState = 'running';
+        els.energyPath2.style.animationPlayState = 'running';
+        els.energyPath3.style.animationPlayState = 'running';
+      }
+
+      els.rotor.style.animationDuration = (clamp(4 - (state.renewable / 40), 1.2, 4.2)).toFixed(2) + 's';
+      els.sun.style.opacity = state.dayMode ? '1' : '0.18';
+    }
+
+    function updateTexts(system) {
+      els.generatedValue.textContent = `${system.generationMW} MW`;
+      els.deliveredValue.textContent = `${system.deliveredMW} MW`;
+      els.lossValue.textContent = `${system.effectiveLoss.toFixed(1)}%`;
+      els.voltageValue.textContent = `${system.voltage.toFixed(1)} kV`;
+
+      els.generationLabel.textContent = `${state.generation}%`;
+      els.demandLabel.textContent = `${state.demand}%`;
+      els.lossLabel.textContent = `${state.losses}%`;
+      els.renewableLabel.textContent = `${state.renewable}%`;
+
+      els.barGeneration.style.width = `${state.generation}%`;
+      els.barTransmission.style.width = `${clamp(system.loading, 0, 100)}%`;
+      els.barQuality.style.width = `${system.quality}%`;
+
+      els.renewableTag.textContent = `${system.renewableMW} MW renováveis / ${system.conventionalMW} MW convencionais`;
+      els.genType.textContent = state.renewable >= 60 ? 'Matriz com alta participação renovável' : 'Usina convencional com apoio renovável';
+
+      let badgeClass = 'ok';
+      let badgeText = '● Sistema operando com estabilidade';
+      let note = 'Situação inicial: a geração atende a demanda com margem operacional adequada. A subestação eleva e reduz níveis de tensão para permitir transporte eficiente e atendimento às cargas urbanas.';
+      let diagnostic = 'Sistema equilibrado, com fornecimento adequado e perdas dentro de faixa moderada.';
+
+      if (system.loading > 95 || system.margin < 0 || system.effectiveLoss > 18) {
+        badgeClass = 'warn';
+        badgeText = '● Sistema em atenção operacional';
+        note = 'Há redução da margem operacional. O sistema ainda atende parte significativa da carga, mas opera com maior esforço na transmissão e maior sensibilidade a eventos.';
+        diagnostic = 'Rede sob estresse, com tendência de elevação de perdas e piora do perfil de tensão.';
+      }
+
+      if (state.fault || system.deliveredMW < system.demandMW * 0.78 || system.effectiveLoss > 24) {
+        badgeClass = 'crit';
+        badgeText = '● Sistema em condição crítica';
+        note = 'Falha ou sobrecarga relevante detectada. O fornecimento final está comprometido, exigindo recomposição, alívio de carga ou restabelecimento da linha.';
+        diagnostic = 'Condição crítica: há déficit de atendimento, perda acentuada e degradação do fornecimento ao consumidor.';
+      }
+
+      els.systemBadge.className = `badge ${badgeClass}`;
+      els.systemBadge.textContent = badgeText;
+      els.technicalNote.textContent = note;
+      els.diagnosticInfo.textContent = diagnostic;
+
+      els.generationInfo.textContent = `A geração total é de ${system.generationMW} MW, sendo ${system.renewableMW} MW provenientes de fontes renováveis e ${system.conventionalMW} MW de geração convencional.`;
+      els.transmissionInfo.textContent = `A transmissão opera com carregamento equivalente a ${Math.round(system.loading)}% e perdas estimadas em ${system.effectiveLoss.toFixed(1)}%, influenciadas por distância, clima e condição da linha.`;
+      els.distributionInfo.textContent = `A distribuição entrega ${system.deliveredMW} MW à cidade, com tensão de aproximadamente ${system.voltage.toFixed(1)} kV no ponto de carga.`;
+    }
+
+    function updateSceneState(system) {
+      els.stormOverlay.classList.toggle('active', state.storm);
+      els.flashOverlay.classList.toggle('active', state.storm);
+      els.nightOverlay.classList.toggle('active', !state.dayMode);
+      els.faultOverlay.classList.toggle('active', state.fault);
+      els.faultPoint.classList.toggle('active', state.fault);
+
+      setToggleVisual(els.stormBtn, state.storm);
+      setToggleVisual(els.faultBtn, state.fault);
+      setToggleVisual(els.dayNightBtn, state.dayMode);
+      setToggleVisual(els.autoBtn, state.auto);
+      els.dayNightBtn.textContent = state.dayMode ? 'Modo diurno' : 'Modo noturno';
+      els.autoBtn.textContent = state.auto ? 'Fluxo automático' : 'Fluxo pausado';
+
+      const houseWindows = document.querySelectorAll('.window');
+      const buildings = document.querySelectorAll('.building');
+      const citySupplyRatio = system.demandMW ? system.deliveredMW / system.demandMW : 0;
+      const cityBright = citySupplyRatio > 0.85;
+      const dim = citySupplyRatio > 0.55;
+
+      houseWindows.forEach(win => {
+        win.style.opacity = cityBright ? '1' : dim ? '0.45' : '0.15';
+      });
+      buildings.forEach(b => {
+        b.style.filter = cityBright ? 'brightness(1)' : dim ? 'brightness(0.82)' : 'brightness(0.62)';
+      });
+    }
+
+    function render() {
+      const system = calculateSystem();
+      applyFlowVisual(system);
+      updateTexts(system);
+      updateSceneState(system);
+    }
+
+    function bindRanges() {
+      els.generationRange.addEventListener('input', e => {
+        state.generation = +e.target.value;
+        render();
+      });
+      els.demandRange.addEventListener('input', e => {
+        state.demand = +e.target.value;
+        render();
+      });
+      els.lossRange.addEventListener('input', e => {
+        state.losses = +e.target.value;
+        render();
+      });
+      els.renewableRange.addEventListener('input', e => {
+        state.renewable = +e.target.value;
+        render();
+      });
+    }
+
+    function bindButtons() {
+      els.stormBtn.addEventListener('click', () => {
+        state.storm = !state.storm;
+        render();
+      });
+
+      els.faultBtn.addEventListener('click', () => {
+        state.fault = !state.fault;
+        render();
+      });
+
+      els.dayNightBtn.addEventListener('click', () => {
+        state.dayMode = !state.dayMode;
+        render();
+      });
+
+      els.autoBtn.addEventListener('click', () => {
+        state.auto = !state.auto;
+        render();
+      });
+
+      els.peakBtn.addEventListener('click', () => {
+        state.generation = 82;
+        state.demand = 94;
+        state.losses = 16;
+        state.renewable = 35;
+        state.storm = true;
+        state.fault = false;
+        syncControls();
+        render();
+      });
+
+      els.resetBtn.addEventListener('click', () => {
+        state.generation = 62;
+        state.demand = 56;
+        state.losses = 10;
+        state.renewable = 42;
+        state.storm = false;
+        state.fault = false;
+        state.dayMode = true;
+        state.auto = true;
+        syncControls();
+        render();
+      });
+    }
+
+    function syncControls() {
+      els.generationRange.value = state.generation;
+      els.demandRange.value = state.demand;
+      els.lossRange.value = state.losses;
+      els.renewableRange.value = state.renewable;
+    }
+
+    bindRanges();
+    bindButtons();
+    syncControls();
+    render();
+  </script>
+</body>
+</html>
