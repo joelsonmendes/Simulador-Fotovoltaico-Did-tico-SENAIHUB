@@ -856,7 +856,7 @@
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="shell"><aside style="margin:12px auto;padding:12px 16px;border:1px solid #36d4a0;border-radius:12px;background:#102b2c;color:#eff7ff;display:flex;align-items:center;gap:12px" aria-label="Situação da auditoria técnica"><svg viewBox="0 0 48 48" width="36" height="36" fill="none" stroke="#36d4a0" stroke-width="3" aria-hidden="true"><path d="M24 3 42 10v13c0 12-10 19-18 22C16 42 6 35 6 23V10Z"/><path d="m15 24 6 6 13-14"/></svg><div><strong style="color:#8df2ce">SENAI HUB TECH TOOLS · CÁLCULOS TESTADOS</strong><br><small>FVI-AUD-2026-12-09-01 · Balanço instantâneo de potência; homologação integral pendente. Modelo idealizado sem perdas de conversão, dinâmica de SOC ou estudo de anti-ilhamento. Operação ilhada pressupõe inversor híbrido capaz de formar rede. Uso educacional.</small></div></aside>
     <section class="hero">
       <div class="title-card card">
         <h1>Simulador Interativo de Sistema Fotovoltaico</h1>
@@ -1170,62 +1170,29 @@
       el.classList.toggle('active', val);
     }
 
-    function calculate() {
-      const basePv = 6.4; // kWp simplificado
-      let solarFactor = state.irradiance / 100;
-      if (!state.dayMode) solarFactor *= 0.08;
-      if (state.cloudy) solarFactor *= 0.5;
-      const tempFactor = 1 - Math.max(0, state.temperature - 25) * 0.004;
-      const faultFactor = state.fault ? 0.18 : 1;
-      const pvPower = clamp(basePv * solarFactor * tempFactor * faultFactor, 0, 6.4);
+    function energyFlow(state){
+ const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+ const solarFactor=state.dayMode?clamp(state.irradiance/100,0,1)*(state.cloudy?.5:1):0;
+ const tempFactor=1-Math.max(0,state.temperature-25)*.004;
+ const pvPower=clamp(6.4*solarFactor*tempFactor*(state.fault?.18:1),0,6.4);
+ const loadPower=clamp(state.load*.06,.6,6);
+ let batteryFlow=0,gridFlow=0,supplied=0,curtailed=0,batteryMode='Stand-by';
+ if(pvPower>=loadPower){
+  supplied=loadPower;const surplus=pvPower-loadPower;
+  if(state.batteryOn&&state.batterySoc<100){batteryFlow=Math.min(surplus,1.8);batteryMode=batteryFlow>0?'Carregando':'Stand-by';}
+  else batteryMode=state.batteryOn?'Bateria cheia':'Stand-by';
+  if(state.gridOn)gridFlow=surplus-batteryFlow;else curtailed=surplus-batteryFlow;
+ }else{
+  let deficit=loadPower-pvPower;supplied=pvPower;
+  if(state.batteryOn&&state.batterySoc>8){const discharge=Math.min(deficit,2,state.batterySoc/35);batteryFlow=-discharge;deficit-=discharge;supplied+=discharge;batteryMode='Descarregando';}
+  if(deficit>0&&state.gridOn){gridFlow=-deficit;supplied+=deficit;}
+ }
+ const supplyRatio=clamp(supplied/loadPower*100,0,100);
+ const selfConsumption=pvPower>0?clamp((Math.min(pvPower,loadPower)+Math.max(0,batteryFlow))/pvPower*100,0,100):0;
+ return {pvPower,loadPower,batteryFlow,gridFlow,supplied,supplyRatio,batteryMode,selfConsumption,curtailed};
+}
 
-      const loadPower = clamp(state.load * 0.06, 0.6, 6.0);
-      let batteryFlow = 0;
-      let gridFlow = 0;
-      let supplied = 0;
-      let batteryMode = 'Stand-by';
-
-      if (pvPower >= loadPower) {
-        supplied = loadPower;
-        const surplus = pvPower - loadPower;
-        if (state.batteryOn && state.batterySoc < 100) {
-          batteryFlow = Math.min(surplus, 1.8);
-          batteryMode = 'Carregando';
-          gridFlow = surplus - batteryFlow;
-        } else {
-          gridFlow = surplus;
-          batteryMode = state.batteryOn ? 'Bateria cheia' : 'Stand-by';
-        }
-      } else {
-        let deficit = loadPower - pvPower;
-        supplied = pvPower;
-        if (state.batteryOn && state.batterySoc > 8) {
-          const discharge = Math.min(deficit, 2.0, state.batterySoc / 35);
-          batteryFlow = -discharge;
-          deficit -= discharge;
-          supplied += discharge;
-          batteryMode = 'Descarregando';
-        }
-        if (deficit > 0 && state.gridOn) {
-          gridFlow = -deficit;
-          supplied += deficit;
-        }
-      }
-
-      const supplyRatio = clamp((supplied / loadPower) * 100, 0, 100);
-      const selfConsumption = loadPower > 0 ? clamp(((loadPower + Math.min(0, batteryFlow) - Math.max(0, -gridFlow)) / loadPower) * 100, 0, 100) : 100;
-
-      return {
-        pvPower,
-        loadPower,
-        batteryFlow,
-        gridFlow,
-        supplied,
-        supplyRatio,
-        batteryMode,
-        selfConsumption,
-      };
-    }
+    function calculate(){return energyFlow(state);}
 
     function updateFlows(system) {
       const pvVisible = system.pvPower > 0.05;
@@ -1266,7 +1233,7 @@
       els.batteryFill.style.width = `${state.batterySoc}%`;
       els.batteryModeText.textContent = system.batteryMode;
 
-      els.pvTag.textContent = `${system.pvPower.toFixed(1)} kW em corrente contínua`;
+      els.pvTag.textContent = `${system.pvPower.toFixed(1)} kW equivalentes no modelo idealizado`;
       els.inverterTag.textContent = state.fault ? 'Conversão comprometida' : 'Conversão CC → CA estável';
       els.batteryTag.textContent = `${state.batterySoc}% de carga disponível`;
       els.gridTag.textContent = state.gridOn ? 'Sincronizada com o sistema' : 'Rede desconectada';
@@ -1293,7 +1260,7 @@
 
       els.systemBadge.className = `badge ${badgeClass}`;
       els.systemBadge.textContent = badgeText;
-      els.technicalNote.textContent = note;
+      els.technicalNote.textContent = note + (system.curtailed>0?` Excedente limitado: ${system.curtailed.toFixed(2)} kW, pois a rede está desconectada.`:'');
       els.diagnosticInfo.textContent = diagnostic;
 
       els.pvInfo.textContent = `Com irradiância de ${state.irradiance}% e temperatura de ${state.temperature}°C, os módulos produzem ${system.pvPower.toFixed(1)} kW.`;
