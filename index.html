@@ -388,7 +388,7 @@
       </div>
       <div class="badge">Curso Técnico em Energias Renováveis</div>
     </div>
-  </header>
+  </header><style>.tech-audit-seal{margin:12px auto;max-width:1140px;padding:12px 16px;border:1px solid #36d4a0;border-radius:12px;background:#102b2c;color:#eff7ff;display:flex;align-items:center;gap:12px;box-sizing:border-box}.tech-audit-seal svg{width:36px;height:36px;color:#36d4a0;flex:none}.tech-audit-seal strong{color:#8df2ce}.tech-audit-seal small{display:block;color:#d1e5df}</style><aside class="tech-audit-seal" aria-label="Situação da auditoria técnica"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M24 3 42 10v13c0 12-10 19-18 22C16 42 6 35 6 23V10Z"/><path d="m15 24 6 6 13-14"/></svg><div><strong>SENAI HUB TECH TOOLS · CÁLCULOS TESTADOS</strong><small>FVD-AUD-2026-12-09-01 · Energia, módulos, potência e economia simplificada. Homologação integral pendente.</small><small>Modelo educacional simplificado; não autoriza projeto executivo ou garante economia.</small></div></aside>
 
   <main id="reportArea">
     <section class="grid">
@@ -544,7 +544,7 @@
       const qtd = Number(document.getElementById('qtdCarga').value);
       const horas = Number(document.getElementById('horasCarga').value);
 
-      if (!potencia || !qtd || !horas) {
+      if (!Number.isFinite(energiaCarga(potencia,qtd,horas))) {
         alert('Informe potência, quantidade e horas de uso diário.');
         return;
       }
@@ -568,7 +568,7 @@
     }
 
     function consumoCargasMensal() {
-      return cargas.reduce((acc, c) => acc + ((c.potencia * c.qtd * c.horas * 30) / 1000), 0);
+      return cargas.reduce((acc, c) => acc + energiaCarga(c.potencia,c.qtd,c.horas), 0);
     }
 
     function usarConsumoDasCargas() {
@@ -577,7 +577,7 @@
         alert('Adicione cargas primeiro.');
         return;
       }
-      document.getElementById('consumo').value = consumo.toFixed(1);
+      document.getElementById('consumo').value = String(consumo);
       calcular();
     }
 
@@ -589,7 +589,7 @@
         item.className = 'load-item';
         const kwh = (c.potencia * c.qtd * c.horas * 30) / 1000;
         item.innerHTML = `
-          <div><label>Equipamento</label><input value="${c.equipamento}" disabled></div>
+          <div><label>Equipamento</label><input value="${String(c.equipamento).replace(/[&<>"\x27]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\x27":"&#39;"}[ch]))}" disabled></div>
           <div><label>Potência</label><input value="${c.potencia} W" disabled></div>
           <div><label>Consumo</label><input value="${n(kwh, 1)} kWh/mês" disabled></div>
           <button title="Remover" onclick="removerCarga(${i})">×</button>
@@ -598,6 +598,16 @@
       });
       document.getElementById('statusCargas').innerHTML = `Consumo pelas cargas: <b>${n(consumoCargasMensal(), 1)} kWh/mês</b>.`;
     }
+
+    function dimensionarFV({consumo,compensacao,hsp,pr,modulo,areaModulo,ccca,tarifa,custoWp,disponibilidade}){
+ const all=[consumo,compensacao,hsp,pr,modulo,areaModulo,ccca,tarifa,custoWp,disponibilidade];
+ if(!all.every(Number.isFinite)||consumo<0||compensacao<0||compensacao>1||hsp<=0||hsp>24||pr<=0||pr>1||modulo<=0||areaModulo<=0||ccca<=0||tarifa<0||custoWp<0||disponibilidade<0)return null;
+ const consumoCompensavelMax=Math.max(consumo-disponibilidade,0),energiaCompensar=Math.min(consumo*compensacao,consumoCompensavelMax);
+ const kwp=energiaCompensar/(hsp*30*pr),modulos=Math.ceil(kwp*1000/modulo),potenciaRealKwp=modulos*modulo/1000,inversor=potenciaRealKwp/ccca,area=modulos*areaModulo,geracaoMensal=potenciaRealKwp*hsp*30*pr,economiaMensal=Math.min(geracaoMensal,consumoCompensavelMax)*tarifa,investimento=potenciaRealKwp*1000*custoWp,paybackMeses=economiaMensal>0?investimento/economiaMensal:null;
+ if(!Number.isSafeInteger(modulos)||![kwp,potenciaRealKwp,inversor,area,geracaoMensal,economiaMensal,investimento].every(Number.isFinite)||(paybackMeses!==null&&!Number.isFinite(paybackMeses)))return null;
+ return {consumoCompensavelMax,energiaCompensar,kwp,modulos,potenciaRealKwp,inversor,area,geracaoMensal,economiaMensal,investimento,paybackMeses};
+}
+function energiaCarga(p,q,h){return [p,q,h].every(Number.isFinite)&&p>0&&Number.isSafeInteger(q)&&q>0&&h>0&&h<=24?p*q*h*30/1000:NaN}
 
     function calcular() {
       const consumo = Number(document.getElementById('consumo').value);
@@ -611,24 +621,9 @@
       const custoWp = Number(document.getElementById('custoWp').value);
       const disponibilidade = Number(document.getElementById('ligacao').value);
 
-      if (!consumo || !hsp || !pr || !modulo || !areaModulo || !ccca) {
-        alert('Preencha os principais dados do projeto.');
-        return;
-      }
-
-      const consumoCompensavelMax = Math.max(consumo - disponibilidade, 0);
-      const energiaDesejada = consumo * compensacao;
-      const energiaCompensar = Math.min(energiaDesejada, consumoCompensavelMax || energiaDesejada);
-      const kwp = energiaCompensar / (hsp * 30 * pr);
-      const modulos = Math.ceil((kwp * 1000) / modulo);
-      const potenciaRealKwp = (modulos * modulo) / 1000;
-      const inversor = potenciaRealKwp / ccca;
-      const area = modulos * areaModulo;
-      const geracaoMensal = potenciaRealKwp * hsp * 30 * pr;
-      const economiaMensal = Math.min(geracaoMensal, consumoCompensavelMax) * tarifa;
-      const investimento = potenciaRealKwp * 1000 * custoWp;
-      const paybackMeses = economiaMensal > 0 ? investimento / economiaMensal : 0;
-
+      const result=dimensionarFV({consumo,compensacao,hsp,pr,modulo,areaModulo,ccca,tarifa,custoWp,disponibilidade});
+      if(!result){['rEnergia','rKwp','rModulos','rReal','rInversor','rArea','rGeracao','rEconomia','rInvestimento','rPayback'].forEach(id=>document.getElementById(id).innerText='—');document.getElementById('analiseFinal').textContent='Dados inválidos. Revise os campos.';if(chart){chart.destroy();chart=null;}return false;}
+      const {consumoCompensavelMax,energiaCompensar,kwp,modulos,potenciaRealKwp,inversor,area,geracaoMensal,economiaMensal,investimento,paybackMeses}=result;
       document.getElementById('rEnergia').innerText = `${n(energiaCompensar, 1)} kWh/mês`;
       document.getElementById('rKwp').innerText = `${n(kwp, 2)} kWp`;
       document.getElementById('rModulos').innerText = `${modulos} módulos`;
@@ -638,15 +633,16 @@
       document.getElementById('rGeracao').innerText = `${n(geracaoMensal, 1)} kWh/mês`;
       document.getElementById('rEconomia').innerText = money(economiaMensal);
       document.getElementById('rInvestimento').innerText = money(investimento);
-      document.getElementById('rPayback').innerText = `${n(paybackMeses / 12, 1)} anos`;
+      document.getElementById('rPayback').innerText = paybackMeses===null?'Não calculável (sem economia estimada)':`${n(paybackMeses / 12, 1)} anos`;
 
       let texto = `<b>Análise didática:</b> Para um consumo médio de ${n(consumo, 1)} kWh/mês, o sistema sugerido possui aproximadamente ${n(potenciaRealKwp, 2)} kWp, com ${modulos} módulos de ${modulo} Wp. `;
       texto += `A geração estimada é de ${n(geracaoMensal, 1)} kWh/mês. `;
-      texto += `A unidade possui custo de disponibilidade de ${disponibilidade} kWh/mês, portanto a compensação prática deve respeitar as regras da distribuidora e da geração distribuída. `;
+      texto += `A unidade possui referência didática de disponibilidade de ${disponibilidade} kWh/mês. O desconto energético simplificado não reproduz a tarifação real, que exige avaliar Lei 14.300, regras ANEEL, autoconsumo, créditos e componentes tarifárias. `;
       texto += `Antes da execução, é obrigatório validar orientação, inclinação, sombreamento, estrutura do telhado, string box, DPS, seccionamento, cabos fotovoltaicos, aterramento, equipotencialização e compatibilidade do inversor.`;
       document.getElementById('analiseFinal').innerHTML = texto;
 
       atualizarGrafico(consumo, energiaCompensar, geracaoMensal, disponibilidade);
+      return true;
     }
 
     function atualizarGrafico(consumo, energiaCompensar, geracao, disponibilidade) {
@@ -677,7 +673,7 @@
     }
 
     function gerarPDF() {
-      calcular();
+      if(!calcular())return;
       const element = document.getElementById('reportArea');
       const opt = {
         margin: 0.35,
